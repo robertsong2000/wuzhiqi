@@ -1,0 +1,66 @@
+<!doctype html>
+<html lang="zh-CN">
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>五子棋</title>
+    <link rel="stylesheet" href="styles.css" />
+  </head>
+  <body>
+    <main class="game-shell">
+      <section class="board-area" aria-label="五子棋棋盘">
+        <div class="board-header">
+          <div>
+            <p class="eyebrow">Gomoku</p>
+            <h1>五子棋</h1>
+          </div>
+          <div class="turn-pill" id="turnPill">
+            <span class="stone-mini black"></span>
+            <span id="turnText">玩家先手</span>
+          </div>
+        </div>
+
+        <div class="board-wrap">
+          <div class="board" id="board" role="grid" aria-label="15乘15五子棋棋盘"></div>
+        </div>
+      </section>
+
+      <aside class="side-panel" aria-label="游戏信息">
+        <section class="status-block">
+          <p class="label">当前状态</p>
+          <h2 id="statusText">玩家落子</h2>
+          <p id="helperText">你执黑棋，电脑执白棋，任意方向连成五子即可获胜。</p>
+        </section>
+
+        <section class="score-row" aria-label="对局统计">
+          <div>
+            <span class="stone-mini black"></span>
+            <strong id="blackScore">0</strong>
+            <p>玩家胜</p>
+          </div>
+          <div>
+            <span class="stone-mini white"></span>
+            <strong id="whiteScore">0</strong>
+            <p>电脑胜</p>
+          </div>
+        </section>
+
+        <section class="controls" aria-label="游戏操作">
+          <button id="undoBtn" type="button">悔棋</button>
+          <button id="restartBtn" type="button">重开</button>
+          <button id="musicBtn" class="wide" type="button" aria-pressed="false">禅音：关</button>
+        </section>
+
+        <section class="history-block">
+          <div class="history-title">
+            <p class="label">落子记录</p>
+            <span id="moveCount">0 手</span>
+          </div>
+          <ol id="moveList" class="move-list"></ol>
+        </section>
+      </aside>
+    </main>
+
+    <script src="app.js"></script>
+  </body>
+</html>
