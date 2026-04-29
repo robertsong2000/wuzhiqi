@@ -207,6 +207,16 @@ function chooseComputerMove() {
     return null;
   }
 
+  const winningMove = findWinningMove(COMPUTER, emptyPoints);
+  if (winningMove) {
+    return winningMove;
+  }
+
+  const blockingMove = findWinningMove(HUMAN, emptyPoints);
+  if (blockingMove) {
+    return blockingMove;
+  }
+
   const center = Math.floor(SIZE / 2);
   let bestMove = null;
   let bestScore = -Infinity;
@@ -215,7 +225,7 @@ function chooseComputerMove() {
     const attack = scorePoint(point.row, point.col, COMPUTER);
     const defense = scorePoint(point.row, point.col, HUMAN);
     const centerBias = 18 - Math.abs(point.row - center) - Math.abs(point.col - center);
-    const score = Math.max(attack, defense * 1.14) + centerBias;
+    const score = attack * 1.08 + defense * 1.18 + centerBias;
 
     if (score > bestScore) {
       bestScore = score;
@@ -224,6 +234,27 @@ function chooseComputerMove() {
   }
 
   return bestMove;
+}
+
+function findWinningMove(color, candidates = getEmptyPoints()) {
+  for (const point of candidates) {
+    if (wouldWin(point.row, point.col, color)) {
+      return point;
+    }
+  }
+
+  return null;
+}
+
+function wouldWin(row, col, color) {
+  if (state.board[row][col] !== EMPTY) {
+    return false;
+  }
+
+  state.board[row][col] = color;
+  const isWinning = getWinningLine(row, col, color).length >= 5;
+  state.board[row][col] = EMPTY;
+  return isWinning;
 }
 
 function getEmptyPoints() {
@@ -273,13 +304,37 @@ function scorePoint(row, col, color) {
     [1, -1],
   ];
 
-  return directions.reduce((total, [rowStep, colStep]) => {
+  let strongThreats = 0;
+  let openThrees = 0;
+
+  const total = directions.reduce((sum, [rowStep, colStep]) => {
     const forward = countDirection(row, col, color, rowStep, colStep);
     const backward = countDirection(row, col, color, -rowStep, -colStep);
     const count = forward.count + backward.count + 1;
     const openEnds = forward.open + backward.open;
-    return total + scoreShape(count, openEnds);
+    const shapeScore = Math.max(
+      scoreShape(count, openEnds),
+      scorePattern(row, col, color, rowStep, colStep),
+    );
+
+    if (shapeScore >= 50_000) {
+      strongThreats += 1;
+    }
+    if (shapeScore >= 9_000) {
+      openThrees += 1;
+    }
+
+    return sum + shapeScore;
   }, 0);
+
+  if (strongThreats >= 2) {
+    return total + 180_000;
+  }
+  if (openThrees >= 2) {
+    return total + 32_000;
+  }
+
+  return total;
 }
 
 function countDirection(row, col, color, rowStep, colStep) {
@@ -321,6 +376,43 @@ function scoreShape(count, openEnds) {
   if (count === 2 && openEnds === 1) return 90;
   if (count === 1 && openEnds === 2) return 24;
   return 4;
+}
+
+function scorePattern(row, col, color, rowStep, colStep) {
+  const line = getPatternLine(row, col, color, rowStep, colStep);
+  const patterns = [
+    { regex: /XXXXX/, score: 1_000_000 },
+    { regex: /_XXXX_/, score: 260_000 },
+    { regex: /XXXX_|XXX_X|XX_XX|X_XXX|_XXXX/, score: 54_000 },
+    { regex: /_XXX_|_XX_X_|_X_XX_/, score: 12_000 },
+    { regex: /_XX_|_X_X_/, score: 900 },
+  ];
+
+  return patterns.find(({ regex }) => regex.test(line))?.score ?? 0;
+}
+
+function getPatternLine(row, col, color, rowStep, colStep) {
+  const opponent = color === BLACK ? WHITE : BLACK;
+  let line = "";
+
+  for (let offset = -4; offset <= 4; offset += 1) {
+    const nextRow = row + rowStep * offset;
+    const nextCol = col + colStep * offset;
+
+    if (offset === 0) {
+      line += "X";
+    } else if (nextRow < 0 || nextRow >= SIZE || nextCol < 0 || nextCol >= SIZE) {
+      line += "O";
+    } else if (state.board[nextRow][nextCol] === color) {
+      line += "X";
+    } else if (state.board[nextRow][nextCol] === opponent) {
+      line += "O";
+    } else {
+      line += "_";
+    }
+  }
+
+  return line;
 }
 
 function render(winningLine = []) {
